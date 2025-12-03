@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JaphetCoin dApp</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <h1>JaphetCoin (JPC)</h1>
+    <p>Interact with your custom ERC-20 token on the blockchain</p>
+
+    <!-- Connect Wallet -->
+    <button id="connectButton">Connect Wallet</button>
+
+    <hr />
+
+    <!-- Check Balance Section -->
+    <h2>Check Your Balance</h2>
+    <button id="checkBalanceButton">Check Balance</button>
+    <p id="balanceDisplay">Balance: -</p>
+
+    <hr />
+
+    <!-- Send Tokens Section -->
+    <h2>Send JaphetCoins</h2>
+    <input type="text" id="recipientAddress" placeholder="Recipient Address" />
+    <input type="number" id="amount" placeholder="Amount" />
+    <button id="sendButton">Send Tokens</button>
+    <p id="txStatus"></p>
+
+    <hr />
+
+    <!-- Transaction History -->
+    <h2>Your Transaction History</h2>
+    <button id="loadTxButton">Load Transactions</button>
+    <ul id="txList"></ul>
+  </div>
+
+  <!-- Connect JS -->
+  <script>
+    // ====================== TRANSACTION HISTORY (Alchemy) =========================
+    const API_KEY = "8IyBcapRcdBzwEXYxxt5k";
+
+    async function loadTransactions(address) {
+      const url = `https://eth-sepolia.g.alchemy.com/v2/${API_KEY}`;
+
+      const data = {
+        id: 1,
+        jsonrpc: "2.0",
+        method: "alchemy_getAssetTransfers",
+        params: [
+          {
+            fromAddress: address,
+            category: ["external", "erc20", "erc721", "erc1155"],
+            withMetadata: true
+          }
+        ]
+      };
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const result = await response.json();
+
+      const txList = document.getElementById("txList");
+      txList.innerHTML = "";
+
+      if (!result.result.transfers.length) {
+        txList.innerHTML = "<li>No transactions found.</li>";
+        return;
+      }
+
+      result.result.transfers.forEach(tx => {
+        const li = document.createElement("li");
+        li.innerText = `${tx.asset || "Unknown"} | ${tx.value || 0} | Hash: ${tx.hash}`;
+        txList.appendChild(li);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const loadTxButton = document.getElementById("loadTxButton");
+      loadTxButton.addEventListener("click", async () => {
+        if (!window.signer) return alert("Connect wallet first.");
+        const address = await window.signer.getAddress();
+        loadTransactions(address);
+      });
+    });
+  </script>
+
+  <script src="app.js"></script>
+</body>
+</html>
